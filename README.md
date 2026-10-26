@@ -4,13 +4,17 @@ Aplikasi web berbasis Flask untuk memantau sentimen pasar valuta asing dan emas 
 
 Aplikasi mengagregasi berita pasar terkini untuk berbagai pasangan mata uang utama, menghitung skor polaritas sentimen, dan menyajikannya dalam bentuk persentase probabilitas arah pergerakan harga.
 
-## Fitur
+![Preview Aplikasi](docs/screenshots/preview.png)
+
+## Fitur Utama
 
 - Pemantauan sentimen untuk 8 pasangan mata uang utama: XAUUSD, EURUSD, GBPUSD, USDJPY, AUDUSD, USDCAD, NZDUSD, dan USDCHF.
 - Kalkulasi rasio persentase Buy, Sell, dan Sideways.
 - Ticker berita finansial terkini dengan tautan artikel sumber.
-- Pembaruan otomatis (auto-refresh) setiap 5 menit.
+- Pembaruan otomatis (auto-refresh) berkala.
 - Antarmuka responsif bertema gelap yang dioptimalkan untuk desktop maupun perangkat seluler.
+
+![Detail Tampilan](docs/screenshots/detail.png)
 
 ## Instalasi
 
@@ -42,11 +46,11 @@ Aplikasi mengagregasi berita pasar terkini untuk berbagai pasangan mata uang uta
    ```
 
 4. Konfigurasi API Key:
-   Salin berkas konfigurasi lingkungan dan masukkan kunci API Alpha Vantage milikmu:
+   Salin berkas konfigurasi lingkungan dan masukkan kunci API Alpha Vantage:
    ```bash
    cp .env.example .env
    ```
-   Isi parameter `ALPHA_VANTAGE_API_KEY` di dalam `.env`.
+   Isi parameter `ALPHA_VANTAGE_KEY` di dalam berkas `.env`.
 
 5. Jalankan server aplikasi:
    ```bash
@@ -58,16 +62,17 @@ Aplikasi mengagregasi berita pasar terkini untuk berbagai pasangan mata uang uta
 
 ```text
 sentimen-forex-web/
-├── app.py              # Server Flask utama dan penanganan rute
-├── config.py           # Konfigurasi aplikasi dan variabel lingkungan
-├── requirements.txt    # Daftar dependensi Python
-├── services/
-│   ├── news_fetcher.py # Modul pengambil berita pasar
-│   └── sentiment.py    # Logika evaluasi sentimen
-├── static/             # Aset statis (CSS, JavaScript)
-└── templates/          # Berkas template Jinja2 HTML
+├── docs/
+│   └── screenshots/     # Tangkapan layar antarmuka aplikasi
+├── templates/           # Berkas template Jinja2 HTML
+├── .env.example         # Template variabel lingkungan
+├── .gitignore           # Konfigurasi pengabaian file Git
+├── app.py               # Server Flask utama dan penanganan rute
+├── LICENSE              # Lisensi open source MIT
+├── README.md            # Dokumentasi proyek
+└── requirements.txt     # Daftar dependensi Python
 ```
 
 ## Lisensi
 
-Didistribusikan di bawah lisensi MIT.
+Didistribusikan di bawah lisensi MIT. Lihat berkas `LICENSE` untuk informasi lebih lanjut.
