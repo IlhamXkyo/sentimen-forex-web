@@ -10,7 +10,10 @@ import time
 load_dotenv()
 
 app = Flask(__name__)
-CORS(app)  # Izinkan akses dari frontend
+CORS(app, origins=[
+    "http://127.0.0.1:5000",
+    "http://localhost:5000",
+])
 
 # Konfigurasi
 API_KEY = os.getenv('ALPHA_VANTAGE_KEY', 'demo')  # 'demo' sebagai fallback
@@ -111,12 +114,10 @@ def get_market_news(symbol):
         return None
 
 def get_current_price(symbol):
-    """Ambil harga terkini (simulasi)"""
-    # Karena Alpha Vantage gratis terbatas, kita gunakan data simulasi
-    # untuk harga real-time
+    """Mengembalikan harga simulasi (bukan harga live pasar)."""
     import random
     base_prices = {
-        'XAUUSD': 2345.60,
+        'XAUUSD': 2650.00,
         'EURUSD': 1.0876,
         'GBPUSD': 1.2645,
         'USDJPY': 149.32,
@@ -125,9 +126,8 @@ def get_current_price(symbol):
         'NZDUSD': 0.6089,
         'USDCHF': 0.8798
     }
-    
+
     base = base_prices.get(symbol, 1.0000)
-    # Fluktuasi kecil ±0.2%
     change = base * (random.uniform(-0.002, 0.002))
     return round(base + change, 4)
 
@@ -150,25 +150,23 @@ def get_all_sentiment():
         # Analisis sentimen
         if news_data and 'feed' in news_data:
             sentiment = analyze_sentiment_from_news(news_data['feed'])
-            
-            # Ambil beberapa judul berita untuk ditampilkan
+            sentiment_source = 'alpha_vantage_news'
+
             headlines = []
             for article in news_data['feed'][:3]:
                 headlines.append({
                     'title': article.get('title', ''),
                     'source': article.get('source', ''),
-                    'time': article.get('time_published', '')[:8],  # YYYYMMDD
+                    'time': article.get('time_published', '')[:8],
                     'sentiment': article.get('overall_sentiment_label', 'Neutral')
                 })
         else:
-            # Data default jika API error
             sentiment = {'buy': 40, 'sell': 35, 'sideways': 25}
+            sentiment_source = 'simulated_fallback'
             headlines = []
-        
-        # Harga simulasi
+
         price = get_current_price(symbol)
-        
-        # Tentukan arah sentimen
+
         if sentiment['buy'] > sentiment['sell'] + 10:
             direction = 'BULLISH'
             direction_color = 'green'
@@ -178,12 +176,15 @@ def get_all_sentiment():
         else:
             direction = 'NEUTRAL'
             direction_color = 'yellow'
-        
+
         results.append({
             'symbol': symbol,
             'name': pair['name'],
             'price': price,
+            'price_source': 'simulated',
             'sentiment': sentiment,
+            'sentiment_source': sentiment_source,
+            'is_simulated': True if sentiment_source != 'alpha_vantage_news' else False,
             'direction': direction,
             'direction_color': direction_color,
             'headlines': headlines,
@@ -210,8 +211,8 @@ def get_pair_sentiment(symbol):
     
     if news_data and 'feed' in news_data:
         sentiment = analyze_sentiment_from_news(news_data['feed'])
-        
-        # Detail artikel
+        sentiment_source = 'alpha_vantage_news'
+
         articles = []
         for article in news_data['feed'][:10]:
             articles.append({
@@ -225,27 +226,34 @@ def get_pair_sentiment(symbol):
             })
     else:
         sentiment = {'buy': 40, 'sell': 35, 'sideways': 25}
+        sentiment_source = 'simulated_fallback'
         articles = []
-    
+
     price = get_current_price(symbol)
-    
+
     return jsonify({
         'symbol': symbol,
         'name': pair['name'],
         'price': price,
+        'price_source': 'simulated',
         'sentiment': sentiment,
+        'sentiment_source': sentiment_source,
+        'is_simulated': True if sentiment_source != 'alpha_vantage_news' else False,
         'articles': articles,
         'last_update': datetime.now().isoformat()
     })
 
 if __name__ == '__main__':
+    debug_mode = os.getenv('FLASK_DEBUG', 'false').lower() in ('1', 'true', 'yes')
+    host = os.getenv('FLASK_HOST', '127.0.0.1')
+    port = int(os.getenv('PORT', '5000'))
+    key_status = 'configured' if API_KEY and API_KEY != 'demo' else 'demo (simulated fallback likely)'
     print("=" * 50)
-    print("🚀 MARKET SENTIMENT WEB APP")
+    print("MARKET SENTIMENT WEB APP")
     print("=" * 50)
-    print(f"📊 API Key: {API_KEY[:5]}...{API_KEY[-5:] if len(API_KEY) > 10 else 'demo'}")
-    print(f"📈 Total Pairs: {len(FOREX_PAIRS)}")
+    print(f"API Key status: {key_status}")
+    print(f"Total Pairs: {len(FOREX_PAIRS)}")
+    print(f"URL: http://{host}:{port}")
     print("=" * 50)
-    print("🌐 Buka browser: http://localhost:5000")
-    print("=" * 50)
-    
-    app.run(debug=True, host='0.0.0.0', port=5000)
+
+    app.run(debug=debug_mode, host=host, port=port)

@@ -73,6 +73,19 @@ sentimen-forex-web/
 └── requirements.txt     # Daftar dependensi Python
 ```
 
+## Batasan dan Transparansi Data
+
+- **Harga simulasi**: `get_current_price()` menghasilkan angka acak di sekitar harga dasar statis untuk tampilan dashboard (bukan harga live broker). API menandai ini dengan `price_source: "simulated"`.
+- **Fallback sentimen**: Jika kunci Alpha Vantage tidak diisi (`demo`) atau terkena rate limit, endpoint mengembalikan nilai default `40/35/25` dengan penanda `sentiment_source: "simulated_fallback"` di API dan antarmuka.
+- Aplikasi ini membutuhkan server Flask lokal (`python app.py`) dan tidak dijalankan sebagai situs statis GitHub Pages.
+- Mode debug Flask nonaktif secara default (`FLASK_DEBUG=false`) dan server mengikat ke `127.0.0.1` demi keamanan lokal.
+
+## Pengujian
+
+```bash
+python -m unittest discover -s tests -v
+```
+
 ## Lisensi
 
 Didistribusikan di bawah lisensi MIT. Lihat berkas `LICENSE` untuk informasi lebih lanjut.

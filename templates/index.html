@@ -587,6 +587,15 @@
             loadingEl.style.display = 'none';
         }
 
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         // Render grid market cards
         function renderMarketGrid(pairs) {
             let html = '';
@@ -595,50 +604,59 @@
                 const s = pair.sentiment;
                 const directionClass = pair.direction === 'BULLISH' ? 'badge-bullish' : 
                                       pair.direction === 'BEARISH' ? 'badge-bearish' : 'badge-neutral';
+                const safeSymbol = escapeHtml(pair.symbol);
+                const safeName = escapeHtml(pair.name);
+                const safeDirection = escapeHtml(pair.direction);
+                const simLabel = pair.sentiment_source === 'simulated_fallback'
+                    ? ' | Sentimen: Simulasi Fallback'
+                    : '';
                 
                 // Generate news ticker
                 const tickerText = pair.headlines && pair.headlines.length > 0 
-                    ? pair.headlines.map(h => h.title).join(' • ')
+                    ? pair.headlines.map(h => escapeHtml(h.title)).join(' | ')
                     : 'No recent news';
                 
                 html += `
-                    <div class="market-card" onclick="showDetail('${pair.symbol}')">
+                    <div class="market-card" data-symbol="${safeSymbol}">
                         <div class="card-header">
                             <div class="pair-info">
-                                <h3>${pair.symbol}</h3>
-                                <div class="pair-name">${pair.name}</div>
+                                <h3>${safeSymbol}</h3>
+                                <div class="pair-name">${safeName}</div>
                             </div>
                             <div class="price">
-                                <div class="price-value">${pair.price.toFixed(4)}</div>
-                                <div class="price-change">${pair.direction}</div>
+                                <div class="price-value">${Number(pair.price).toFixed(4)}</div>
+                                <div class="price-change">Harga Simulasi | ${safeDirection}</div>
                             </div>
                         </div>
                         
                         <div class="sentiment-container">
                             <div class="sentiment-bar">
-                                <div class="bar-buy" style="width: ${s.buy}%"></div>
-                                <div class="bar-sell" style="width: ${s.sell}%"></div>
-                                <div class="bar-sideways" style="width: ${s.sideways}%"></div>
+                                <div class="bar-buy" style="width: ${Number(s.buy)}%"></div>
+                                <div class="bar-sell" style="width: ${Number(s.sell)}%"></div>
+                                <div class="bar-sideways" style="width: ${Number(s.sideways)}%"></div>
                             </div>
                             <div class="sentiment-labels">
-                                <span class="label-buy">Buy ${s.buy}%</span>
-                                <span class="label-sell">Sell ${s.sell}%</span>
-                                <span class="label-sideways">Side ${s.sideways}%</span>
+                                <span class="label-buy">Buy ${Number(s.buy)}%</span>
+                                <span class="label-sell">Sell ${Number(s.sell)}%</span>
+                                <span class="label-sideways">Side ${Number(s.sideways)}%</span>
                             </div>
                         </div>
                         
                         <div class="direction-badge ${directionClass}">
-                            ${pair.direction} Sentiment
+                            ${safeDirection} Sentiment${simLabel}
                         </div>
                         
                         <div class="news-ticker">
-                            <div class="ticker-content">📰 ${tickerText}</div>
+                            <div class="ticker-content">${tickerText}</div>
                         </div>
                     </div>
                 `;
             });
             
             marketGrid.innerHTML = html;
+            marketGrid.querySelectorAll('.market-card').forEach(card => {
+                card.addEventListener('click', () => showDetail(card.dataset.symbol));
+            });
         }
 
         // Show detail modal untuk pair tertentu
@@ -662,14 +680,14 @@
                         
                         articlesHtml += `
                             <div class="article-item">
-                                <div class="article-title">${article.title}</div>
+                                <div class="article-title">${escapeHtml(article.title)}</div>
                                 <div class="article-meta">
-                                    <span>${article.source}</span>
-                                    <span>${article.time}</span>
-                                    <span class="sentiment-tag ${sentimentClass}">${article.sentiment_label}</span>
+                                    <span>${escapeHtml(article.source)}</span>
+                                    <span>${escapeHtml(article.time)}</span>
+                                    <span class="sentiment-tag ${sentimentClass}">${escapeHtml(article.sentiment_label)}</span>
                                 </div>
                                 <div style="color: #8a8f99; font-size: 0.9rem; margin-top: 0.5rem;">
-                                    ${article.summary}
+                                    ${escapeHtml(article.summary)}
                                 </div>
                             </div>
                         `;
@@ -678,17 +696,20 @@
                     articlesHtml = '<p style="color: #8a8f99; text-align: center;">Tidak ada berita tersedia</p>';
                 }
                 
+                const simNotice = data.sentiment_source === 'simulated_fallback'
+                    ? ' (Sentimen fallback simulasi; harga acak simulasi)'
+                    : ' (Harga acak simulasi)';
                 modalContent.innerHTML = `
                     <div class="modal-header">
-                        <h2 style="color: white;">${data.name} (${data.symbol})</h2>
+                        <h2 style="color: white;">${escapeHtml(data.name)} (${escapeHtml(data.symbol)})</h2>
                         <button class="close-btn" onclick="closeModal()">&times;</button>
                     </div>
                     
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 2rem;">
                         <div>
-                            <h3 style="color: white; margin-bottom: 1rem;">Market Price</h3>
-                            <div style="font-size: 2.5rem; color: white;">${data.price.toFixed(4)}</div>
-                            <div style="color: #8a8f99; margin-top: 0.5rem;">Last update: ${data.last_update}</div>
+                            <h3 style="color: white; margin-bottom: 1rem;">Market Price (Simulasi)</h3>
+                            <div style="font-size: 2.5rem; color: white;">${Number(data.price).toFixed(4)}</div>
+                            <div style="color: #8a8f99; margin-top: 0.5rem;">Last update: ${escapeHtml(data.last_update)}${simNotice}</div>
                         </div>
                         
                         <div>
